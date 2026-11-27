@@ -119,7 +119,8 @@ def test_white_lines_section(win, qapp, tmp_path, monkeypatch):
     out = tmp_path / "fwl.html"
     monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(out), "")))
     w.save_report()
-    assert "White-Line" in out.read_text() and "automatic:" in out.read_text()
+    html = out.read_text(encoding="utf-8")
+    assert "White-Line" in html and "automatic:" in html
     assert any(r["action"] == "fwl_analysis" for r in win.db.audit_rows(10))
 
 

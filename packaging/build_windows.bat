@@ -30,7 +30,9 @@ type "%FPMATCH_SELFTEST_LOG%"
 findstr /c:"SELF-TEST PASSED" "%FPMATCH_SELFTEST_LOG%" >nul || (echo The built app failed its self-test & exit /b 1)
 set "FPMATCH_SELFTEST_LOG="
 
-for /f %%v in ('".build-venv\Scripts\python.exe" -c "import fpmatch; print(fpmatch.__version__)"') do set "VERSION=%%v"
+if not exist build mkdir build
+".build-venv\Scripts\python.exe" -c "import fpmatch; print(fpmatch.__version__)" > build\version.txt || exit /b 1
+set /p VERSION=<build\version.txt
 set "ZIP=dist\FP-Match-%VERSION%-Windows-portable.zip"
 if exist "%ZIP%" del "%ZIP%"
 powershell -NoProfile -Command "Compress-Archive -Path dist\FP-Match -DestinationPath '%ZIP%'" || exit /b 1

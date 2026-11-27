@@ -180,3 +180,26 @@ age class right 89 %; leave-environment-out 43 h, x1.21, 89 %. Not validated on 
 
 **Person Age** (23 real people): 9.0 years mean error vs 8.2 years for always guessing the median - no better than
 guessing.
+
+## Trying to improve matching on the real ink cards - 27 Nov 2026
+
+Benchmark: the 52 same-finger pairs (40 across two cards of the same person, 12 rolled vs plain on one card) and
+4,320 different-person pairs from `data/real_cards`. "0-FAR" = share of same-finger pairs scoring above every
+different-person pair (what a MATCH without false matches needs). AUC 0.5 = chance.
+
+| Approach | AUC | Same-finger found at 0-FAR |
+|---|---|---|
+| **Current matcher (kept)** | 0.567 | **11.5 %** |
+| Latent-mode processing for every print | 0.621 | 1.9 % |
+| Whole-print segmentation (keeps dark, heavily inked areas) | 0.693 | 3.8 % |
+| Minutia Cylinder-Code (Cappelli 2010) with LSS / LSA / LSS-R, several tolerances | 0.52 - 0.64 | 0 - 7.7 % |
+| Only the 25 / 40 / 60 best-quality minutiae | 0.59 - 0.61 | 9.6 - 11.5 % |
+| Ridge-image correlation over rotations and shifts | 0.517 | 0 % |
+| Gabor filters stretched along the ridges (bridge ink gaps) | 0.60 - 0.67 | 0 - 1.9 % |
+
+None beats the current matcher where it matters (MATCH without false matches), so nothing was changed. What limits
+these cards is the images: phone photos of ink cards give blotchy, broken ridges, about 70-120 minutiae per print of
+which many are false (real rolled prints carry roughly 40-80), so the true correspondences are buried. Genuine pairs
+score a median 2.0, different-person pairs 1.8. Only 3 people have two cards, so any rule tuned on these pairs would
+be over-fitted. The way forward is better input - prints scanned flat at 500-1000 ppi - and more real labelled
+cards (hundreds of people) to re-train and re-check the matcher and the ML verifier on real data.

@@ -45,8 +45,14 @@ jobs:
       - name: Build (includes the packaged app's self-test)
         shell: bash
         run: |
+          set -o pipefail
           export PYTHON=python
-          if [ "$RUNNER_OS" = "Windows" ]; then cmd //c "packaging\\build_windows.bat"; else bash packaging/build_mac.sh; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then cmd //c "packaging\\build_windows.bat" 2>&1 | tee build-output.txt
+          else bash packaging/build_mac.sh 2>&1 | tee build-output.txt; fi
+      - name: Show build failure as annotation (readable without signing in)
+        if: failure()
+        shell: bash
+        run: python packaging/ci_annotate.py build-output.txt
       - uses: actions/upload-artifact@v4
         with:
           name: FP-Match-${{ matrix.os }}

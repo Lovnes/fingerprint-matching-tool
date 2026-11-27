@@ -243,8 +243,10 @@ def self_test(win: MainWindow, app: QApplication) -> int:
             failures.append(f"{name}: {e}")
     samples = os.path.join(resource_dir(), "samples")
     try:
-        a = open(os.path.join(samples, "synthetic", "S003_1.png"), "rb").read()
-        b = open(os.path.join(samples, "synthetic", "S003_2.png"), "rb").read()
+        with open(os.path.join(samples, "synthetic", "S003_1.png"), "rb") as fh:
+            a = fh.read()
+        with open(os.path.join(samples, "synthetic", "S003_2.png"), "rb") as fh:
+            b = fh.read()
         from fpmatch.matcher import match
         pa, pb = S.process_print(a), S.process_print(b)
         res = match(pa.template, pb.template, pa.local, pb.local)
