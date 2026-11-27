@@ -18,6 +18,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
+      QT_FORCE_STDERR_LOGGING: "1"   # Windows: show Qt's own messages in the log
+      PYTHONFAULTHANDLER: "1"        # print a traceback if the process crashes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,4 +31,4 @@ jobs:
       - name: Install
         run: python -m pip install -r requirements.txt pytest
       - name: Run tests
-        run: python -m pytest tests -q
+        run: python -m pytest tests -v -rA --durations=10

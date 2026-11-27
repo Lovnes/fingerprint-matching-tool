@@ -148,3 +148,35 @@ the visible creases; an earlier version also counted short white gaps in blotchy
 (< 3.5 mm) now need a clearly visible band with clear ridge flow around it. No real print has measured crease
 sizes, so length and width accuracy on real prints is **not yet measured**: compare a few against a measuring
 loupe before relying on the mm values, and always enter the true scan resolution.
+
+## Full re-test of the desktop app - 27 Nov 2026 (v2.0.1)
+
+All 49 automated tests pass (they now drive the real desktop windows offscreen). Accuracy, on data the tool was
+never tuned on:
+
+**Matching, fresh synthetic set** (40 new fingers, seeds 7000-7039: 3 impressions + 1 latent each). Answer shown:
+
+| Pairs | n | MATCH | POSSIBLE | NO MATCH | CAN'T TELL |
+|---|---|---|---|---|---|
+| Plain, same finger | 120 | **94.2 %** | 0 | **0 %** | 5.8 % |
+| Plain, different fingers | 7,020 | **0 %** | 0 | 85.4 % | 14.6 % |
+| Latent vs plain, same finger | 120 | 51.7 % | 1.7 % | 4.2 % | 42.5 % |
+| Latent vs plain, different fingers | 4,680 | **0 %** | 0.1 % | 32.2 % | 67.7 % |
+
+Latent 1:N (40 queries): rank-1 72.5 %, rank-10 80.0 %. CAN'T TELL here means a print had fewer than 12 usable
+minutiae (35 of the 160 images).
+
+**Matching, real ink ten-print cards** (321 prints, 27 people): unchanged from 24 Nov - different people were
+never flagged (0 of 4,320 pairs); same person on another card flagged 7.5 % (3 of 40); 1:N rank-1 13.3 % for
+other-card rolled prints. Phone photos of ink cards remain the weak point.
+
+**White Lines (FWL)**, 90 synthetic prints over three unseen seed ranges (4000-, 5000-, 8000-): **140 of 177 white
+lines found (79 %), 0 false lines**; length off by 0.24 mm and width by 0.026 mm on average. Pattern type: 117 of
+120 synthetic impressions (97.5 %, fingers 1050-1109; the 3 misses: right loops with the delta outside the print
+read as tented arches).
+
+**Latent Age** (bundled model, synthetic demo data only): leave-donor-out mean error 29 h, typical factor x1.13,
+age class right 89 %; leave-environment-out 43 h, x1.21, 89 %. Not validated on real marks.
+
+**Person Age** (23 real people): 9.0 years mean error vs 8.2 years for always guessing the median - no better than
+guessing.

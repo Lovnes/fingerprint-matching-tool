@@ -26,16 +26,10 @@ def win(qapp, tmp_path, monkeypatch):
     w.close()
 
 
-def settle(app, rounds=6000):
+def settle(app):
     """Let background tasks finish and their results reach the window."""
-    from PySide6.QtCore import QThreadPool
-    from desktop import widgets
-    for _ in range(rounds):
-        app.processEvents()
-        QThreadPool.globalInstance().waitForDone(20)
-        app.processEvents()
-        if not widgets.ACTIVE_TASKS:
-            break
+    from desktop.widgets import wait_for_tasks
+    wait_for_tasks()
     app.processEvents()
 
 

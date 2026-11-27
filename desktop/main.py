@@ -184,12 +184,11 @@ class MainWindow(QMainWindow):
             self.busy_label.setText(text)
             self.bar.setRange(0, 0)
             self.bar.show()
-            QApplication.setOverrideCursor(Qt.BusyCursor) if on else None
         else:
             self.busy_label.setText("")
             self.bar.hide()
-        if not on:
-            QApplication.restoreOverrideCursor()
+        if QApplication.platformName() != "offscreen":      # busy mouse cursor (pointless without a screen)
+            QApplication.setOverrideCursor(Qt.BusyCursor) if on else QApplication.restoreOverrideCursor()
 
     def progress(self, frac: float, text: str = ""):
         self.bar.setRange(0, 100)
@@ -255,6 +254,13 @@ def self_test(win: MainWindow, app: QApplication) -> int:
             failures.append("same-finger sample pair was not a MATCH")
         if not v.available:
             failures.append(f"ML verifier not loaded: {v.error}")
+        # the background-task path the sections use (worker thread -> result delivered on the GUI thread)
+        from .widgets import run_task, wait_for_tasks
+        got = []
+        run_task(win, lambda prog: (prog(0.5, "self-test"), S.process_print(b, latent=True).n)[1], got.append)
+        wait_for_tasks(120)
+        if not got or got[0] < 12:
+            failures.append(f"background task did not deliver a result ({got})")
         from fp_whitelines.analysis import analyse
         r = analyse(os.path.join(samples, "white_lines", "W003.png"))
         if r.fwl_count < 2:

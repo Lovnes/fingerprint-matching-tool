@@ -8,7 +8,7 @@ import traceback
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal, Slot
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFileDialog, QFrame, QGraphicsPixmapItem,
                                QGraphicsScene, QGraphicsView, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
@@ -369,65 +369,96 @@ def note(text: str) -> QLabel:
 
 
 # ============================================================================================ background tasks
-class _Signals(QObject):
-    done = Signal(object)
-    failed = Signal(str)
-    progress = Signal(float, str)
+class Task:
+    """One piece of background work. The worker thread never touches a Qt object: it only runs fn and stores the
+    result in a Future; the window's timer (on the GUI thread) picks the result up and calls the callbacks.
+    (Qt objects shared with worker threads crashed the app on Windows.)"""
 
+    def __init__(self, owner, fn, on_done, on_error, busy_text):
+        self.owner, self.on_done, self.on_error, self.busy_text = owner, on_done, on_error, busy_text
+        self.progress = None                     # (fraction, text), written by the worker, read by the GUI
+        self._shown = None
+        self.future = _executor().submit(self._run, fn)
 
-class Task(QRunnable):
-    """Runs fn(progress) in the thread pool. progress(fraction, text) may be called from fn."""
-
-    def __init__(self, fn):
-        super().__init__()
-        self.fn = fn
-        self.signals = _Signals()
-
-    @Slot()
-    def run(self):
+    def _run(self, fn):
         try:
-            res = self.fn(lambda f, t="": self.signals.progress.emit(float(f), str(t)))
-        except Exception as e:  # shown to the user, never crashes the app
+            return fn(self._report)
+        except Exception:
             traceback.print_exc()
-            self.signals.failed.emit(f"{type(e).__name__}: {e}")
-        else:
-            self.signals.done.emit(res)
+            raise
+
+    def _report(self, frac, text=""):
+        self.progress = (float(frac), str(text))
 
 
-ACTIVE_TASKS: set = set()      # keeps Task objects (and their signals) alive until they finish
+ACTIVE_TASKS: set = set()
+_EXECUTOR = None
+_TIMER = None
+
+
+def _executor():
+    global _EXECUTOR
+    if _EXECUTOR is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="fpmatch-task")
+    return _EXECUTOR
+
+
+def _poll():
+    """GUI thread, every 40 ms while tasks run: show progress, deliver finished results."""
+    for task in list(ACTIVE_TASKS):
+        win = task.owner.window()
+        if task.progress is not None and task.progress != task._shown:
+            task._shown = task.progress
+            if hasattr(win, "progress"):
+                win.progress(task.progress[0], task.progress[1] or task.busy_text)
+        if not task.future.done():
+            continue
+        ACTIVE_TASKS.discard(task)
+        if hasattr(win, "busy"):
+            win.busy(False, "")
+        err = task.future.exception()
+        try:
+            if err is None:
+                task.on_done(task.future.result())
+            elif task.on_error:
+                task.on_error(f"{type(err).__name__}: {err}")
+            else:
+                QMessageBox.warning(task.owner, "FP-Match", f"{type(err).__name__}: {err}")
+        except Exception:                        # a bug in a callback must not stop the other tasks
+            traceback.print_exc()
+    if not ACTIVE_TASKS and _TIMER is not None:
+        _TIMER.stop()
 
 
 def run_task(owner: QWidget, fn, on_done, on_error=None, busy_text: str = "Working…"):
-    """Run fn(progress) in the background; the main window shows a busy bar. on_done(result) runs in the GUI."""
+    """Run fn(progress) on a worker thread; progress(fraction, text) may be called from fn. on_done(result) and
+    on_error(message) run on the GUI thread. The main window shows a busy bar meanwhile."""
+    global _TIMER
     win = owner.window()
-    task = Task(fn)
+    if hasattr(win, "busy"):
+        win.busy(True, busy_text)
+    task = Task(owner, fn, on_done, on_error, busy_text)
     ACTIVE_TASKS.add(task)
-    status = getattr(win, "busy", None)
-    if status:
-        status(True, busy_text)
-
-    def finish():
-        ACTIVE_TASKS.discard(task)
-        if status:
-            status(False, "")
-
-    def ok(res):
-        finish()
-        on_done(res)
-
-    def bad(msg):
-        finish()
-        if on_error:
-            on_error(msg)
-        else:
-            QMessageBox.warning(owner, "FP-Match", msg)
-
-    task.signals.done.connect(ok)
-    task.signals.failed.connect(bad)
-    if status:
-        task.signals.progress.connect(lambda f, t: getattr(win, "progress", lambda *a: None)(f, t or busy_text))
-    QThreadPool.globalInstance().start(task)
+    if _TIMER is None:
+        _TIMER = QTimer()
+        _TIMER.setInterval(40)
+        _TIMER.timeout.connect(_poll)
+    if not _TIMER.isActive():
+        _TIMER.start()
     return task
+
+
+def wait_for_tasks(timeout_s: float = 600.0):
+    """Process events until every background task has delivered its result (tests, self-test)."""
+    import time
+    from PySide6.QtWidgets import QApplication
+    end = time.monotonic() + timeout_s
+    while ACTIVE_TASKS and time.monotonic() < end:
+        QApplication.processEvents()
+        time.sleep(0.01)
+        _poll()
+    QApplication.processEvents()
 
 
 def wrap(layout_or_widget, margins=0) -> QWidget:
