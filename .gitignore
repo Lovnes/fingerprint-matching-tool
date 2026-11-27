@@ -1,0 +1,12 @@
+.venv/
+.build-venv/
+build/
+dist/
+data/
+__pycache__/
+*.pyc
+.DS_Store
+fingerprint-matching-system/
+training/work/
+# trained on personal data - keep local
+fp_person_age/models/

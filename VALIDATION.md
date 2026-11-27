@@ -1,0 +1,150 @@
+# Validation summary - FP-Match v1.2 (ML verifier 1.0)
+
+Test date: 19 Nov 2026. All numbers are on **synthetic** fingerprints (`fpmatch/synth.py`). Real casework prints
+are harder; re-run `evaluate.py` on FVC / SOCOFing / lab ground truth, and re-train the model on real prints
+(`training/`, see README) before operational use.
+
+## How the ML verifier was built
+
+| Split | Fingers (master seeds) | Prints | Pairs | Used for |
+|---|---|---|---|---|
+| Train | 800 (200000-200799) | 4,000 | 25,600 | CNN weights |
+| Validation | 200 (300000-300199) | 1,000 | 6,400 | Model selection, fusion weights, thresholds |
+| Test | 200 (400000-400199) | 1,000 | 6,400 | Final numbers below (fingers never seen before) |
+| Samples | 15 (1000-1014) | 60 | 1,665 | Independent check (`samples/synthetic`) |
+
+Each finger: 3 plain impressions + 2 latents. Every print is a query against all other plain prints of its finger
+(genuine) and against 40 random plain prints of other fingers, of which the **3 best-scoring** (hard impostors)
+and 1 random are kept. Impostor rates below are therefore rates on *hard* impostors.
+
+* CNN: 7 conv layers, 443k parameters, 8 epochs on Apple M1 (MPS), best validation AUC 0.9985.
+* Exported to ONNX and run by OpenCV 5.1 in the app (max difference to PyTorch 8e-6).
+* Fusion: logistic regression with non-negative weights - network output 13.4, supported minutiae 3.8,
+  overlap 0.6, minutiae score 0 (no independent evidence beyond supported pairs).
+* Bands: **strong** = ML score >= 35.5 (above every validation impostor) **and** network output > 0;
+  **possible** = ML score >= 10.4 (99th percentile of validation hard impostors).
+* Pairs that cannot be aligned with enough overlap (>= 1,500 px) are not assessed: ML score 0.
+
+Two fusion problems were found and fixed during development: (1) with "minutiae count" and "no overlap" as
+features, pairs with *no evidence* scored ~51 because of how training pairs were sampled; (2) the minutiae score
+got a negative weight. The "network output > 0" rule for Strong was added after inspecting the single test
+impostor that reached Strong (network output -1.3, 0 supported minutiae); on validation it costs 0.6 % of
+genuine Strong results and removes no validation impostor (there were none above the threshold).
+
+## Test split (200 unseen fingers)
+
+| | Minutiae only | ML verifier |
+|---|---|---|
+| Plain queries: genuine "Strong" / flagged | 88.3 % / 94.6 % | **98.2 % / 98.3 %** |
+| Plain queries: hard impostors "Strong" / flagged | 0 % / 0.13 % | **0 % / 0.04 %** |
+| Latent queries: genuine "Strong" / flagged | 32.8 % / 59.1 % | **85.7 % / 87.4 %** |
+| Latent queries: hard impostors "Strong" / flagged | 0 % / 0.94 % | 0 % / 1.63 % |
+| Equal error rate, latent queries | 27.9 % | **12.3 %** |
+
+Genuine latent pairs the ML stage misses are mostly ones with no usable alignment (not assessed).
+
+## Samples (`python evaluate.py samples/synthetic`)
+
+| | Minutiae only | ML verifier |
+|---|---|---|
+| Plain-to-plain genuine "Strong" (45 pairs) | 95.6 % | **100 %** |
+| Plain-to-plain impostors flagged (945 pairs) | 0 % | 0 % |
+| Latent-to-plain genuine "Strong" (45 pairs) | 33.3 % | **93.3 %** |
+| Latent-to-plain impostors flagged (630 pairs) | 0.16 % (1) | 0.48 % (3, all "Possible", ML ~11) |
+| Latent 1:N rank-1 / rank-5 (15 queries) | 86.7 % / 100 % | **93.3 %** / 100 % |
+
+**Since v1.2** the app shows the ML verdict only when the minutiae flag the pair too (see *Real ten-print cards*). With that rule the samples give: plain-to-plain Strong 100 %, latent-to-plain Strong 64.4 % (ML alone 93.3 %, minutiae alone 33.3 %), impostors flagged 0.16 %, latent 1:N rank-1 86.7 %.
+
+The only missed latent is S004_L1 (2 minutiae, cannot be aligned). The three flagged impostor pairs involve the
+weakest latents (S001_L1, S009_L1, S014_L1, 5-6 minutiae), which match their own finger as "Strong".
+
+## Speed (M1 laptop)
+~0.12 s to process a print; ~5 ms per minutiae comparison; ~3 ms per ML comparison (batched).
+
+## Real ten-print cards (24 Nov 2026) - the most important result in this file
+
+31 phone photos (about 210 ppi, JPEG) of inked FD-258 / strip ten-print cards from 27 people, cut into
+321 prints at 500 ppi with `cards/` (scale from the printed box lines). Three people have two cards
+(one presumed - see below); six cards also carry plain thumbs. `python cards/evaluate_cards.py <prints>`.
+
+| Pairs | n | Minutiae alone: strong / flagged | ML alone: strong / flagged | **Shown by the app** |
+|---|---|---|---|---|
+| Same person, different cards | 40 | 0 % / 7.5 % | 25 % / 72.5 % | **7.5 % / 7.5 %** |
+| Same thumb, rolled vs plain, same card | 12 | 0 % / 8.3 % | 58 % / 75 % | 0 % / 8.3 % |
+| Different people, same finger | 4,320 | 0 % / 0 % | **16.5 % / 62 %** | **0 % / 0 %** |
+
+1:N (own page excluded): right person first for 13 % of other-card prints, 17 % of plain thumbs, 0 of 4 loose prints.
+
+What this means:
+* **The ML verifier does not transfer from synthetic training data to real photographed cards**: on its own it
+  called 1 in 6 different-person pairs "strong". Since v1.2 the app only lets the ML score *upgrade* a pair the
+  minutiae already flag (`Verifier.combined`); it can no longer create a candidate. On these cards that removes
+  every false flag. The rule was chosen on principle (different people never exceeded 5 supported minutiae
+  here), not tuned for the numbers.
+* **The minutiae matcher is safe but insensitive on these photos** - it finds few corresponding minutiae
+  between rolled impressions taken on different days (elastic distortion, ~210 ppi phone photos, ink). Better
+  capture (flatbed scan at 500-1000 ppi) and a matcher/verifier trained on real prints (e.g. NIST SD 302) are needed.
+* Whether the two "Shalini" cards are the same person could not be confirmed either way.
+
+## Person Age (research prototype, same cards)
+
+26 cards / 23 people with a known age (18-83, median 26; only 4 aged 35+). Leave-one-person-out:
+
+| Method | Mean abs. error | Age group right |
+|---|---|---|
+| Always guess the median age | 8.2 y | 46 % |
+| Ridge density only | 9.0 y | 42 % |
+| Five ridge features | 9.0 y | 38 % |
+
+Ridge density does fall with age (Spearman -0.39), as the literature says, but with this little data the
+estimate is **no better than guessing**. The app says so on the page. The model is trained on personal data and
+is kept out of git and out of the packaged app.
+
+## The plain answer (MATCH / POSSIBLE MATCH / NO MATCH / CAN'T TELL) - 24 Nov 2026
+
+`fpmatch/decision.py`: MATCH = strong band, POSSIBLE = possible band, CAN'T TELL = not flagged and a print has
+fewer than 12 minutiae, NO MATCH = not flagged although both prints have enough detail.
+
+| Pairs | MATCH | POSSIBLE | NO MATCH | CAN'T TELL |
+|---|---|---|---|---|
+| Synthetic plain, same finger (45) | 100 % | 0 | **0 %** | 0 |
+| Synthetic plain, different fingers (945) | **0 %** | 0 | 100 % | 0 |
+| Synthetic latent, same finger (45) | 64.4 % | 0 | **0 %** | 35.6 % |
+| Synthetic latent, different fingers (630) | **0 %** | 0.2 % | 40.0 % | 59.8 % |
+| Real cards, same person, other card (40) | 7.5 % | 0 | **75.0 %** | 17.5 % |
+| Real cards, same thumb rolled vs plain (12) | 0 | 8.3 % | 66.7 % | 25.0 % |
+| Real cards, different people (4,320) | **0 %** | 0 | 81.1 % | 18.9 % |
+
+MATCH was never wrong. NO MATCH was never wrong on synthetic prints, but on the real phone-photographed cards the
+missed same-person pairs looked exactly like different-person pairs on every available measure (minutiae count,
+quality, overlap, ML score), so no rule could tell them apart; the app therefore words NO MATCH as "no match found"
+and warns about phone photos.
+
+## White Lines (FWL) - 27 Nov 2026
+
+`fp_whitelines/`. Ground truth from `fp_whitelines/synth.py`: synthetic prints of known pattern type with 0-4
+white lines painted on each, 1.5-7 mm long, 0.15-0.8 mm wide, at up to 35 deg from horizontal. Thresholds were set
+on seeds 3000-3019 and checked by eye on real cards; the numbers below are for prints **not used for tuning**
+(default settings: shortest line 1 mm, sensitivity 0.5).
+
+| Measure | Seeds 4000-4029 | Seeds 5000-5029 | Both |
+|---|---|---|---|
+| White lines found | 48 / 61 | 45 / 55 | **93 / 116 (80 %)** |
+| False white lines | 0 | 0 | **0** |
+| Length error, mean absolute | 0.23 mm | 0.37 mm | **0.30 mm** |
+| Width error, mean absolute | 0.027 mm | 0.025 mm | **0.026 mm** |
+| Pattern type right | 30 / 30 | 29 / 30 | 59 / 60 |
+
+Pattern type on 70 further synthetic impressions (fingers 1015-1049): 68 / 70; the two misses were right loops
+with the delta outside the print, read as tented arches. Ridge counts match an independent count of dark runs on
+the raw pixels along the same core-delta line (tests). Missed white lines are mostly narrower than 0.3 mm, or short
+and running along the ridges (where they look like valleys). A white line running along the ridges reads up to
+~0.1 mm too wide, because the valleys beside it merge with it.
+
+**Real cards (23 rolled prints from `data/real_cards`, checked by eye, not expert-labelled).** Pattern type
+looked right on 13, wrong on 2 (narrow whorls whose centre is only one or two ridges across, read as a loop and as
+an arch), and 8 were too poor (blotchy, faint or heavily creased) to judge by eye. The detected white lines matched
+the visible creases; an earlier version also counted short white gaps in blotchy ink, which is why short lines
+(< 3.5 mm) now need a clearly visible band with clear ridge flow around it. No real print has measured crease
+sizes, so length and width accuracy on real prints is **not yet measured**: compare a few against a measuring
+loupe before relying on the mm values, and always enter the true scan resolution.

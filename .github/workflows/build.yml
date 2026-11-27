@@ -1,0 +1,61 @@
+# Builds the standalone Mac and Windows apps. Run it from the Actions tab, or push a tag like v1.0.0.
+# Download the zips from the run's "Artifacts" section (tags also attach them to a GitHub release).
+# The test suite runs first on all three systems, and every packaged app is started and clicked through
+# (packaging/smoke_test.py) before it is uploaded - a broken app is never released.
+name: Build apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: packaging\build_windows.bat
+            zip: dist/FP-Match-Windows.zip
+            exe: dist/FP-Match/FP-Match.exe
+          - os: macos-latest        # Apple silicon (arm64)
+            script: packaging/build_mac.sh
+            zip: dist/FP-Match-macOS-arm64.zip
+            exe: dist/FP-Match.app/Contents/MacOS/FP-Match
+          - os: macos-15-intel      # Intel Macs (x86_64)
+            script: packaging/build_mac.sh
+            zip: dist/FP-Match-macOS-x86_64.zip
+            exe: dist/FP-Match.app/Contents/MacOS/FP-Match
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        shell: bash
+        run: |
+          export PYTHON=python
+          if [ "$RUNNER_OS" = "Windows" ]; then cmd //c "${{ matrix.script }}"; else bash ${{ matrix.script }}; fi
+      - name: Smoke test the packaged app (start it, open every page in a browser)
+        shell: bash
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+          python packaging/smoke_test.py "${{ matrix.exe }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.zip }}
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.zip }}
