@@ -381,11 +381,15 @@ class Task:
         self.future = _executor().submit(self._run, fn)
 
     def _run(self, fn):
+        from fpmatch import trace
+        trace(f"task start: {self.busy_text}")
         try:
-            return fn(self._report)
+            out = fn(self._report)
         except Exception:
             traceback.print_exc()
             raise
+        trace(f"task done: {self.busy_text}")
+        return out
 
     def _report(self, frac, text=""):
         self.progress = (float(frac), str(text))

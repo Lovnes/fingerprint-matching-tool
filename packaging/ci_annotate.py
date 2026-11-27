@@ -31,7 +31,7 @@ def main():
     if os.path.exists(out):
         with open(out, encoding="utf-8", errors="replace") as fh:
             lines = [l.rstrip() for l in fh if "qt.qpa.fonts" not in l]
-        tail = "\n".join(lines[-70:])[-3800:]
+        tail = "\n".join(lines[-90:])[-6000:]
         print(f"::error title=Last lines of {os.path.basename(out)}::{esc(tail)}")
     else:
         print(f"::error title=No output file::{out} was not written")

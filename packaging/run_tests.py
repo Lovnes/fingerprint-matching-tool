@@ -6,6 +6,7 @@ A native crash on Windows kills the process without a Python traceback, and bash
 This prints the real exit status (as a Windows NTSTATUS code in hex, e.g. 0xC0000005 = access violation,
 0xC00000FD = stack overflow, 0xC0000409 = abort / fast-fail) into the output, so the annotation shows it.
 """
+import os
 import subprocess
 import sys
 
@@ -25,6 +26,11 @@ def main():
         code = p.wait()
         u = code & 0xFFFFFFFF
         msg = f"\npytest exit status: {code} (0x{u:08X}{', ' + NTSTATUS[u] if u in NTSTATUS else ''})\n"
+        trace = os.environ.get("FPMATCH_TRACE", "")
+        if code and trace not in ("", "1") and os.path.exists(trace):
+            with open(trace, encoding="utf-8", errors="replace") as fh:
+                last = fh.readlines()[-25:]
+            msg += "last steps before the end (FPMATCH_TRACE):\n" + "".join(last)
         sys.stdout.write(msg)
         log.write(msg)
     sys.exit(1 if code else 0)

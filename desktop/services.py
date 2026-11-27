@@ -35,6 +35,8 @@ def process_print(data: bytes, ppi: int = 500, latent: bool = False, invert: boo
         if key in _cache:
             _cache.move_to_end(key)
             return _cache[key]
+    from fpmatch import trace
+    trace(f"process print {key[0][:12]} latent={latent}")
     gray = load_image(data)
     roi = None
     if tuple(crop) != (0, 0, 100, 100):

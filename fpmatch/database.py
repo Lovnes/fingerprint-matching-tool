@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import cv2
 import numpy as np
 
+from . import trace
 from .matcher import MatchResult, local_structures, match
 
 SCHEMA = """
@@ -222,6 +223,7 @@ class PrintDB:
         given) ML re-scoring of the best `ml_candidates` (all of them for databases up to 500 prints).
         Hits carry 'result' (MatchResult) and, when scored, 'ml' ({ml, cnn, overlap})."""
         entries = self._templates()
+        trace(f"search: {len(entries)} references, minutiae matching")
         if finger and finger != "Unknown":
             entries = [e for e in entries if e[3] in (finger, "Unknown")]
         lq = local_structures(query_template)
@@ -240,12 +242,14 @@ class PrintDB:
         if verifier is not None and verifier.available and query_ml is not None and results:
             n = len(results) if len(results) <= 500 else ml_candidates
             cand = results[:n]
+            trace(f"search: ML re-scoring {n} candidates")
             pairs = [(query_ml[0], query_ml[1], *self.ml_arrays(h["print_id"]), h["result"]) for h in cand]
             for h, s in zip(cand, verifier.score(pairs)):
                 h["ml"] = s
             # rank by the shown verdict first, so a high ML score without minutiae support cannot rise to the top
             key = lambda d: (verifier.combined(d["result"], d["ml"])[2], d["result"].score, d["ml"]["ml"])
             results = sorted(cand, key=key, reverse=True) + results[n:]
+        trace("search: done")
         return results[:top_k]
 
 
