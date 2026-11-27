@@ -18,28 +18,27 @@ Everything runs offline on your own machine. No print leaves the computer.
 | **1:N search** | Search one print against the whole reference database and get ranked candidates. Can be limited to one finger position |
 | **Latent mode** | Background flattening, CLAHE, non-local-means denoising, stronger orientation smoothing and stricter quality filters |
 | **Image controls** | Resolution (ppi) correction, invert for light ridges, crop to region of interest |
-| **Enrolment** | Upload files, or point it at a whole folder (e.g. an FVC or SOCOFing dataset). Subject ID is taken from the file name |
+| **Enrolment** | Choose files, or point it at a whole folder (e.g. an FVC or SOCOFing dataset). Subject ID is taken from the file name |
 | **Chain of custody** | SHA-256 of every input file, and an audit log of every enrol, delete, compare and search |
-| **Reports** | Self-contained HTML case report with case/FIR no., examiner, hashes, settings, results and charts (print to PDF from a browser) |
+| **Reports** | Self-contained HTML case report with case/FIR no., examiner, hashes, settings, results and charts (open in any browser and print to PDF) |
 
 ## Install and run
 
-FP-Match runs on **macOS** (Apple silicon and Intel) and **Windows 10/11**. It opens in your web browser,
-but it is only served on this computer (`localhost`) and sends no telemetry.
+FP-Match is a **desktop application** (PySide6 / Qt) for **macOS** (Apple silicon and Intel) and **Windows 10/11**.
+It runs entirely on this computer: no browser, no server, no telemetry.
 
-### Option A: ready-made app (no Python needed)
+### Option A: install the ready-made app (no Python needed)
 
-| | Download | Start |
+| | Download | Install |
 |---|---|---|
-| **macOS** | `FP-Match-macOS-arm64.zip` (Apple silicon) or `FP-Match-macOS-x86_64.zip` (Intel) | Unzip, move **FP-Match.app** to Applications, double-click |
-| **Windows** | `FP-Match-Windows.zip` | Unzip (*Extract all*, not just open), double-click **FP-Match.exe** inside the folder |
+| **Windows** | `FP-Match-<version>-Windows-Setup.exe` | Run it and follow the steps (no administrator rights needed). Start FP-Match from the Start menu or desktop shortcut. Uninstall from *Settings → Apps*. |
+| **Windows, no install** | `FP-Match-<version>-Windows-portable.zip` | *Extract all*, then double-click **FP-Match.exe** inside the folder |
+| **macOS** | `FP-Match-<version>-macOS-arm64.dmg` (Apple silicon) or `-macOS-x86_64.dmg` (Intel) | Open the .dmg and drag **FP-Match** onto **Applications**, then start it from Applications / Launchpad |
 
-The app opens your browser at http://localhost:8501.
-* **Stop it:** click **⏻ Quit FP-Match** at the bottom of the sidebar. On Windows you can also close the black console window.
-* **Closed the tab by mistake?** Open http://localhost:8501 again (on Windows, double-clicking FP-Match.exe also works).
-* **First launch warnings.** The app is not code-signed. On **macOS**, right-click FP-Match.app, choose **Open**, then
-  **Open** again. If macOS says the app is "damaged", run `xattr -dr com.apple.quarantine /Applications/FP-Match.app`.
-  On **Windows**, at "Windows protected your PC", click **More info**, then **Run anyway**.
+**First launch warnings.** The app is not code-signed. On **macOS**, right-click FP-Match in Applications, choose
+**Open**, then **Open** again (or *System Settings → Privacy & Security → Open Anyway*). If macOS says the app is
+"damaged", run `xattr -dr com.apple.quarantine /Applications/FP-Match.app`. On **Windows**, at "Windows protected your
+PC", click **More info**, then **Run anyway**.
 
 ### Option B: run from this folder (needs Python 3.9+)
 
@@ -57,7 +56,7 @@ Manual way, on any OS:
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-streamlit run app.py               # or: python launcher.py
+python fpmatch_app.py              # or: python -m desktop
 ```
 
 ### Where the database is kept
@@ -67,22 +66,26 @@ streamlit run app.py               # or: python launcher.py
 | macOS | `~/Library/Application Support/FP-Match/fingerprints.db` |
 | Windows | `%LOCALAPPDATA%\FP-Match\fingerprints.db` |
 
-You can change it in the sidebar, or set the environment variable `FPMATCH_DB`. Each browser session uses its own connection to the file, so several tabs or users on the same computer can work at the same time. Older installs that already have
-`data/fingerprints.db` in this folder keep using it. Back up this file. It holds all enrolled references and
-the audit log. The packaged Mac app writes its log (`fpmatch.log`) to the same folder.
+Use **File → Open or create database…** to use another file (the app remembers it), or set the environment variable
+`FPMATCH_DB`. The path is shown at the bottom of the window. Older installs that already have `data/fingerprints.db`
+in this folder keep using it. Back up this file: it holds all enrolled references and the audit log. The packaged
+app writes its log (`fpmatch.log`) to the same folder. Installing, updating or uninstalling the app never touches it.
 
 ### Building the apps
 
 PyInstaller cannot cross-compile, so build each app on its own OS:
 
 ```bash
-./packaging/build_mac.sh            # macOS   -> dist/FP-Match.app, dist/FP-Match-macOS-<arch>.zip
-packaging\build_windows.bat         # Windows -> dist\FP-Match\FP-Match.exe, dist\FP-Match-Windows.zip
+./packaging/build_mac.sh            # macOS   -> dist/FP-Match.app, dist/FP-Match-<version>-macOS-<arch>.dmg
+packaging\build_windows.bat         # Windows -> dist\FP-Match\FP-Match.exe, ...-Windows-Setup.exe, ...-portable.zip
 ```
 
-A Mac build runs only on the CPU type it was built on (arm64 or x86_64). To build all three zips without owning
-each machine, push this folder to GitHub and run **Actions → Build apps** (`.github/workflows/build.yml`). Pushing
-a tag such as `v1.0.0` also attaches the zips to a GitHub release.
+The Windows installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`choco install innosetup`); without
+it you still get the .exe and the portable zip. Both scripts run the built app's `--self-test` (every section opens,
+sample prints match, white lines are found) and stop if it fails. A Mac build runs only on the CPU type it was built
+on (arm64 or x86_64). To build all of them without owning each machine, push this folder to GitHub and run
+**Actions → Build apps** (`.github/workflows/build.yml`). Pushing a tag such as `v2.0.0` also attaches the
+installers to a GitHub release.
 
 ## Quick demo
 
@@ -92,16 +95,16 @@ a tag such as `v1.0.0` also attaches the zips to a GitHub release.
 python -m fpmatch.synth samples/synthetic --fingers 50 --impressions 3 --latents 1
 ```
 
-1. **Enroll references**, choose *Folder on this computer*, enter `samples/synthetic` (works in the packaged
-   app too) and enroll. Subject IDs
+1. **Enroll references**, click *Choose a folder…*, pick `samples/synthetic` (in the packaged app it is inside the
+   app bundle; use any folder of prints) and enroll. Subject IDs
    come from the file names.
-2. **1:N Search**: upload `samples/synthetic/S005_L1.png` (a simulated latent). Latent mode is on by default.
+2. **1:N Search**: open `samples/synthetic/S005_L1.png` (a simulated latent). Latent mode is on by default.
 3. **Sample vs Suspect**: put `S003_L1.png` in the sample slot and `S003_1.png` in the suspect slot (same finger),
    then swap the suspect for `S004_1.png` (different finger).
 
 For real prints, download FVC2002/2004 DB*_B or SOCOFing and enroll the folder.
 
-**White Lines (FWL)**: upload all six prints in `samples/white_lines/`. They are synthetic prints with white
+**White Lines (FWL)**: add all six prints in `samples/white_lines/`. They are synthetic prints with white
 lines of known size; `samples/white_lines/truth.csv` lists the true pattern and each line's length and width in mm
 to compare with. Make more with `python -m fp_whitelines.synth samples/white_lines --prints 12`.
 
@@ -137,21 +140,21 @@ Code layout:
 | `fpmatch/models/` | Trained model (`verifier.onnx`) and its card (`verifier.json`: training data, fusion weights, thresholds, test results, SHA-256) |
 | `training/` | Dataset builder and training script (PyTorch) |
 | `cards/` | FD-258 card cutter (`fd258.py`), importer (`import_cards.py`), real-data evaluation (`evaluate_cards.py`) |
-| `fp_whitelines/` | White Lines (FWL): `analysis.py` (pattern type, ridge count, white-line detection and measurement, enhanced views), `page.py`, `report.py`, `synth.py` (test prints with white lines of known size) |
-| `fp_person_age/` | Person Age research prototype (features, training, page); trained models stay local |
-| `fp_age/` | Latent Age research prototype: rig config, features, demo data, training, predictor, page (see `fp_age/README.md`) |
+| `fp_whitelines/` | White Lines (FWL): `analysis.py` (pattern type, ridge count, white-line detection and measurement, enhanced views), `summary.py`, `report.py`, `synth.py` (test prints with white lines of known size) |
+| `fp_person_age/` | Person Age research prototype (features, training); trained models stay local |
+| `fp_age/` | Latent Age research prototype: rig config, features, demo data, training, predictor (see `fp_age/README.md`) |
 | `fpmatch/database.py` | SQLite reference store, parallel 1:N search, audit log |
 | `fpmatch/report.py` | HTML report |
 | `fpmatch/synth.py` | Synthetic fingerprint generator for testing |
 | `evaluate.py` | EER / FMR / rank-N on any labelled folder |
-| `app.py` | Streamlit interface |
-| `launcher.py` | Starts the app on a free local port and opens the browser (used by the launchers and the packaged app) |
-| `FP-Match.command` / `FP-Match.bat` | Double-click launchers for macOS / Windows |
-| `packaging/` | PyInstaller spec and build scripts for the standalone apps |
+| `desktop/` | The desktop application (PySide6): `main.py` (window, navigation, case panel, `--self-test`), `pages/` (one file per section group), `widgets.py` (image viewer, tables, background tasks), `services.py` |
+| `fpmatch_app.py` | Starts the desktop app (entry point of the packaged app) |
+| `FP-Match.command` / `FP-Match.bat` | Double-click launchers for macOS / Windows (run from source) |
+| `packaging/` | PyInstaller spec, build scripts (`.dmg` on macOS; `.exe` installer via Inno Setup on Windows), icon |
 
 ## Reading the result
 
-* **ML match score** (0-100): decides the indication when the model is loaded (sidebar shows "ML verifier active").
+* **ML match score** (0-100): decides the indication when the model is loaded (the side panel shows "ML verifier active").
   The bands are stored in `fpmatch/models/verifier.json` and shown on the Help page. It is a similarity score,
   not a probability of identity.
 * **Minutiae score** (0-100): the share of the overlapping area that agrees, weighted by neighbourhood agreement.
@@ -201,13 +204,13 @@ Files named like `S003_L1.png` are treated as latent queries for a rank-1/5/10 t
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q                                       # 23 tests, ~40 s, synthetic data only
+python -m pytest tests -q                                       # 49 tests, ~1 min, synthetic data only
 python evaluate.py samples/synthetic                            # accuracy, minutiae-only vs ML
-python packaging/smoke_test.py dist/FP-Match.app/Contents/MacOS/FP-Match   # packaged app, every page (needs playwright)
+dist/FP-Match.app/Contents/MacOS/FP-Match --self-test           # packaged app: every section + sample analyses
 ```
 
 On GitHub, `.github/workflows/test.yml` runs the tests on Windows, macOS and Linux for every push; the build workflow
-runs them first and starts every packaged app (smoke test) before uploading it.
+runs them first, and every packaged app runs its own `--self-test` before it is uploaded.
 
 ## Limitations
 

@@ -3,15 +3,13 @@
 Ground truth comes from fp_whitelines.synth: synthetic prints of known pattern with white lines of known size
 painted on them.
 """
-import os
-
 import cv2
 import numpy as np
 import pytest
 
 from fp_whitelines.analysis import (MM_PER_PX, PATTERNS, SingularPoint, analyse, classify, count_ridges_on_line,
                                     draw_annotated, enhancement_views)
-from fp_whitelines.page import finger_from_name, hand_from_name
+from fp_whitelines.summary import finger_from_name, hand_from_name
 from fp_whitelines.synth import KIND_TO_PATTERN, make_print, master_kind
 from fpmatch.synth import impression, master
 
@@ -170,54 +168,10 @@ def test_hand_and_finger_from_file_name():
     assert finger_from_name("scan7.png") == "-"
 
 
-# ------------------------------------------------------------------------------------------------ page + report
-def test_page_runs_with_uploaded_prints(tmp_path):
-    """The whole page with three uploads: results, every enhanced view, report and the audit entry."""
-    from streamlit.testing.v1 import AppTest
-    paths = []
-    for k, seed in enumerate((5003, 5012, 5017)):
-        img, _ = make_print(seed, n_lines=3)
-        p = tmp_path / f"S{k}_R-index.png"
-        cv2.imwrite(str(p), img)
-        paths.append(str(p))
-    os.environ["FWL_TEST_FILES"] = "|".join(paths)
-    os.environ["FWL_TEST_DB"] = str(tmp_path / "fwl.db")
-
-    def script():
-        import os
-        import streamlit as st
-        from fpmatch.database import PrintDB
-        from fp_whitelines.page import render
-
-        class Upload:
-            def __init__(self, p):
-                self.name, self._p = os.path.basename(p), p
-
-            def getvalue(self):
-                with open(self._p, "rb") as fh:
-                    return fh.read()
-        st.file_uploader = lambda *a, **k: [Upload(p) for p in os.environ["FWL_TEST_FILES"].split("|")]
-        render(PrintDB(os.environ["FWL_TEST_DB"]), dict(case_no="C-1", examiner="tester"))
-
-    at = AppTest.from_function(script, default_timeout=300).run()
-    assert not at.exception, [e.value for e in at.exception]
-    metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Prints"] == "3" and int(metrics["White lines (all prints)"]) >= 5
-    view = [s for s in at.selectbox if s.label == "View"][0]
-    for v in view.options:
-        view.set_value(v).run()
-        assert not at.exception, (v, [e.value for e in at.exception])
-    [s for s in at.selectbox if s.label == "Print"][0].set_value(os.path.basename(paths[1])).run()
-    assert not at.exception
-    from fpmatch.database import PrintDB
-    rows = PrintDB(str(tmp_path / "fwl.db")).audit_rows(5)
-    assert rows[0]["action"] == "fwl_analysis" and "sha256" in rows[0]["detail"]
-    assert len(rows) == 1, "one audit entry per analysis, not per rerun"
-
-
+# ------------------------------------------------------------------------------------------------ report
 def test_report(painted):
     import pandas as pd
-    from fp_whitelines.page import _summary_row
+    from fp_whitelines.summary import summary_row as _summary_row
     from fp_whitelines.report import build_report
     res = {f"print{k}.png": r for k, (_, _, r) in enumerate(painted[:2])}
     corrected = lambda r: "Arch" if r.pattern != "Arch" else "Whorl"             # the examiner disagrees

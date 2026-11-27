@@ -109,9 +109,9 @@ class PrintDB:
 
     @property
     def con(self) -> sqlite3.Connection:
-        """One SQLite connection per thread. Streamlit runs browser sessions - and, with fast reruns, an
-        old and a new run of the same session - in parallel threads; sharing one connection between them
-        let one thread commit in the middle of another's statements ('database is locked'). Separate
+        """One SQLite connection per thread. The desktop app analyses and searches in background threads
+        while the window keeps reading; sharing one connection between threads let one thread commit in the
+        middle of another's statements ('database is locked'). Separate
         connections serialise properly through SQLite's own locking; writers wait up to 30 s.
         (No WAL mode: it is unsafe on network drives, where a lab may keep the database.)"""
         c = getattr(self._local, "con", None)

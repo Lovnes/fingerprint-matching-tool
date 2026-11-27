@@ -3,5 +3,5 @@ scipy>=1.10
 opencv-python-headless>=4.8
 scikit-image>=0.21
 pandas>=2.0
-streamlit>=1.50
+PySide6>=6.5           # desktop user interface
 scikit-learn>=1.3      # Latent Age (fp_age) random forest

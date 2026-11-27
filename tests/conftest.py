@@ -27,3 +27,14 @@ def processed():
 def db(tmp_path):
     from fpmatch.database import PrintDB
     return PrintDB(str(tmp_path / "test.db"))
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    """One QApplication for the GUI tests, drawn offscreen (no window appears)."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from desktop.main import STYLE
+    app = QApplication.instance() or QApplication([])
+    app.setStyleSheet(STYLE)
+    return app

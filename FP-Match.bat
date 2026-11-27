@@ -27,7 +27,7 @@ if errorlevel 1 goto fail
 copy /y requirements.txt .venv\requirements.installed >nul
 
 :run
-".venv\Scripts\python.exe" launcher.py
+".venv\Scripts\python.exe" fpmatch_app.py
 if errorlevel 1 pause
 exit /b 0
 

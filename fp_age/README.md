@@ -17,7 +17,7 @@ place, so its change over the strip window says how fast marks age *there*.
 | `estimate_age(img1, img2, hours_between)` -> estimate, 10-90 % range, class probabilities | `predictor.py` |
 | Synthetic rig photos for testing | `make_demo_data.py` |
 | Check the model the way it is used (6 h pairs, fresh strip, new donors) | `casework_check.py` |
-| Streamlit page (sidebar: *Latent Age*) | `page.py` |
+| Desktop section (*Latent Age*) | `desktop/pages/ages.py` |
 
 Features per ROI: mean, RMS contrast, p95-p5 range, Laplacian variance, FFT ridge-band energy (6-16 px),
 ridge endpoints per mm2 (thinned ridges), GLCM contrast and homogeneity.

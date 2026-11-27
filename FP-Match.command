@@ -28,4 +28,4 @@ if ! cmp -s requirements.txt .venv/requirements.installed; then
   cp requirements.txt .venv/requirements.installed
 fi
 
-exec .venv/bin/python launcher.py
+exec .venv/bin/python fpmatch_app.py
