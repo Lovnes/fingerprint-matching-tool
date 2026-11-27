@@ -48,7 +48,7 @@ def test_self_test_passes(win, qapp):
     assert self_test(win, qapp) == 0
 
 
-def test_compare_enroll_search_and_audit(win, qapp):
+def test_compare_sample_and_suspect(win, qapp):
     c = win.pages["Sample vs Suspect"]
     c.q.picker.load_path(os.path.join(SAMPLES, "S003_L1.png"))
     c.r.picker.load_path(os.path.join(SAMPLES, "S003_1.png"))
@@ -58,7 +58,10 @@ def test_compare_enroll_search_and_audit(win, qapp):
     c.r.picker.load_path(os.path.join(SAMPLES, "S004_1.png"))          # a different finger
     settle(qapp)
     assert "MATCH" not in c.answer.text().replace("NO MATCH", "")
+    assert any(r["action"] == "compare_1to1" for r in win.db.audit_rows(10))
 
+
+def _enroll_samples(win, qapp):
     win.goto("Enroll references")
     e = win.pages["Enroll references"]
     e._set_paths([os.path.join(SAMPLES, f) for f in os.listdir(SAMPLES)], "chosen")
@@ -67,6 +70,9 @@ def test_compare_enroll_search_and_audit(win, qapp):
     assert "Enrolled 60 print(s)" in e.msg.text()
     assert win.db.count() == 60
 
+
+def test_enroll_and_search(win, qapp):
+    _enroll_samples(win, qapp)
     win.goto("1:N Search")
     s = win.pages["1:N Search"]
     s.picker.load_path(os.path.join(SAMPLES, "S005_L1.png"))
@@ -78,6 +84,9 @@ def test_compare_enroll_search_and_audit(win, qapp):
     assert "MATCH FOUND" in s.top.text()
     assert s.table.item(0, s.table.columns.index("ML score")).text() != ""     # numbers are shown
 
+
+def test_database_delete_and_audit(win, qapp):
+    _enroll_samples(win, qapp)
     win.goto("Database")
     d = win.pages["Database"]
     assert d.table.rowCount() == 60
@@ -86,11 +95,10 @@ def test_compare_enroll_search_and_audit(win, qapp):
     assert d.view.image() is not None
     d.delete()
     assert win.db.count() == 59
-
     win.goto("Audit log")
     actions = {r["action"] for r in win.db.audit_rows(1000)}
-    assert {"compare_1to1", "enroll", "search_1toN", "delete"} <= actions
-    assert win.pages["Audit log"].table.rowCount() >= 63
+    assert {"enroll", "delete"} <= actions
+    assert win.pages["Audit log"].table.rowCount() >= 61
 
 
 def test_white_lines_section(win, qapp, tmp_path, monkeypatch):

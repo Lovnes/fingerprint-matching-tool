@@ -396,11 +396,24 @@ _EXECUTOR = None
 _TIMER = None
 
 
+WORKER_STACK = 64 * 1024 * 1024
+
+
 def _executor():
+    """One worker thread with a large stack. Jobs queue up instead of running side by side: heavy native code
+    (OpenCV image processing, the ML network) running in two Python threads at once, or on the small default
+    stack of a Windows thread, killed the process on Windows. One job at a time is fast enough for a window."""
     global _EXECUTOR
     if _EXECUTOR is None:
+        import threading
         from concurrent.futures import ThreadPoolExecutor
-        _EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="fpmatch-task")
+        _EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fpmatch-task")
+        old = threading.stack_size()
+        threading.stack_size(WORKER_STACK)
+        try:
+            _EXECUTOR.submit(lambda: None).result()      # start the worker thread now, with the large stack
+        finally:
+            threading.stack_size(old)
     return _EXECUTOR
 
 
