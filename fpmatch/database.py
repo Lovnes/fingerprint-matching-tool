@@ -244,6 +244,7 @@ class PrintDB:
             cand = results[:n]
             trace(f"search: ML re-scoring {n} candidates")
             pairs = [(query_ml[0], query_ml[1], *self.ml_arrays(h["print_id"]), h["result"]) for h in cand]
+            trace("search: reference images loaded for ML")
             for h, s in zip(cand, verifier.score(pairs)):
                 h["ml"] = s
             # rank by the shown verdict first, so a high ML score without minutiae support cannot rise to the top

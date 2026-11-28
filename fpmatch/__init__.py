@@ -2,7 +2,7 @@
 import os as _os
 import sys as _sys
 
-__version__ = "2.0.3"
+__version__ = "2.0.4"
 
 # FP-Match runs its own threads (1:N search, background work in the desktop app). numpy's OpenBLAS would add
 # its own threads to every call on top of that; on Windows that many native threads fighting over OpenBLAS's

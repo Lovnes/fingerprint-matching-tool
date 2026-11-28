@@ -113,13 +113,23 @@ class Verifier:
     def label(self) -> str:
         return f"{self.meta.get('name', 'verifier')} v{self.meta.get('version', '?')}" if self.available else "not loaded"
 
-    def cnn_logits(self, xs: list[np.ndarray], batch: int = 64) -> np.ndarray:
+    def cnn_logits(self, xs: list[np.ndarray], batch: int = 8) -> np.ndarray:
+        """Network output for each pair input. Small batches, run on the calling thread only (OpenCV's own thread
+        pool switched off for the call): large batches through OpenCV's pool from a background thread aborted the
+        process on Windows (0xC0000409). The network is small, so this costs little (~20 ms per 8 pairs)."""
+        from . import trace
         out = []
         for k in range(0, len(xs), batch):
             blob = np.ascontiguousarray(np.stack(xs[k:k + batch]))
             with self._lock:
-                self.net.setInput(blob)
-                out.append(self.net.forward().reshape(-1))
+                threads = cv2.getNumThreads()
+                cv2.setNumThreads(1)
+                try:
+                    trace(f"ml: forward pairs {k}-{k + len(blob) - 1}")
+                    self.net.setInput(blob)
+                    out.append(self.net.forward().reshape(-1).copy())
+                finally:
+                    cv2.setNumThreads(threads)
         return np.concatenate(out) if out else np.zeros(0, np.float32)
 
     def score(self, pairs: list[tuple]) -> list[dict]:
@@ -127,6 +137,8 @@ class Verifier:
 
         ml is 0-100. Pairs without a usable alignment/overlap carry no ridge evidence: they are not
         assessed and get ml = 0 (never a borderline score)."""
+        from . import trace
+        trace(f"ml: building {len(pairs)} pair inputs")
         inputs = [pair_input(*p) for p in pairs]
         idx = [k for k, (x, _) in enumerate(inputs) if x is not None]
         logits = np.zeros(len(pairs), np.float32)
