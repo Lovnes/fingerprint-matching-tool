@@ -203,3 +203,50 @@ which many are false (real rolled prints carry roughly 40-80), so the true corre
 score a median 2.0, different-person pairs 1.8. Only 3 people have two cards, so any rule tuned on these pairs would
 be over-fitted. The way forward is better input - prints scanned flat at 500-1000 ppi - and more real labelled
 cards (hundreds of people) to re-train and re-check the matcher and the ML verifier on real data.
+
+## Training on the real cards - 28 Nov 2026
+
+The cards (`Kaagaz_1795496350.pdf`, already imported as `data/real_cards`) hold only 52 same-finger pairs, from 5
+people (P01, P18, P19, P26, P27), against 4,320 different-person pairs. The decision layer (how the minutiae score,
+supported pairs and ML score are weighed) was fitted on them and tested leave-one-person-out (each person's pairs
+scored by a model that never saw that person):
+
+| | AUC | Same-finger found with 0 false matches |
+|---|---|---|
+| Current rule (minutiae score) | 0.567 | 11.5 % |
+| ML score alone | 0.607 | 13.5 % |
+| Logistic regression trained on the cards | 0.555 | 13.5 % (+1 pair of 52 - noise) |
+| Gradient boosting trained on the cards | 0.460 | 0 % (over-fitted) |
+
+No improvement, so nothing was changed. Re-training the CNN itself was not attempted: with 52 positives from 5 people
+it would memorise those people, and the network only sees the alignment the minutiae matcher finds, which is wrong
+for most of these pairs. Useful training data would be: many more people (hundreds) each printed on two or more
+cards, scanned flat at 500-1000 ppi.
+
+### Network trained on the cards (28 Nov 2026)
+
+Recipe (`training/prepare_cards.py`, `build_dataset.py --folder`, `train.py --private`): synthetic prints plus the
+cards, each print also paired with 1-2 re-captured copies (rotation, stretch, ink pressure, lighting, blur, JPEG,
+partial cut-off). A held-out run kept 5 people out of training entirely (P01, P18, P19, P26, P27) plus one person
+printed in 2023 and 2024 (7 fingers, `comparative and fair testing` slides, scaled to 500 ppi from ridge spacing).
+
+| Unseen people | Current network | Trained on the cards |
+|---|---|---|
+| 5 card people (104 same-finger / 368 different pairs): MATCH | 5.8 % | 3.8 % |
+| ... false MATCH / false flag (app rule) | 0 / 0 | 0 / 0 |
+| ... if a strong ML score alone could flag POSSIBLE: same-finger flagged / false flags | 35.6 % / 72 | 15.4 % / 1 |
+| 2023 vs 2024 person (14 / 56 pairs): MATCH | 43 % | 29 % |
+| Network AUC on the 5 card people | 0.625 | 0.574 |
+| Synthetic test (1,200 / 2,000): MATCH, false flags | 79.7 %, 10 | 79.5 %, 10 |
+
+Training on the cards taught the network what *different* real people look like (far fewer false high scores) but
+not to recognise the *same* finger better - there are too few real same-finger pairs (5 people). It gives fewer
+MATCH answers, so it is **not** the app's default. The final model (all 28 people) is kept in
+`training/work/model_final` (git-ignored, private) and can be switched on for one computer with
+`python training/install_private_model.py training/work/model_final` (`--remove` to switch back).
+
+**White lines vs the examiner** (same 2023/2024 slides, 14 prints, examiner-marked creases): the detector's count
+was within 1 of the examiner's on 36 % of prints (mean difference +4.9; worst 29 vs 2). It also counts the joint
+crease at the bottom of the box and white gaps in blotchy ink, which the examiner does not mark. No setting of the
+two detection controls fixes this (best: within 1 on 50 %, only by ignoring lines under 5 mm), so counting needs to be
+limited to the pattern area - not done yet.

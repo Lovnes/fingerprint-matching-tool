@@ -148,6 +148,11 @@ def main():
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--caveat", default="Trained and tested on synthetic fingerprints only. Re-train / re-validate on "
+                    "real prints (training/build_dataset.py --folder) before operational use.",
+                    help="text stored in verifier.json and shown in the app")
+    ap.add_argument("--private", action="store_true",
+                    help="trained on personal data: mark the model card so it is never bundled or published")
     ap.add_argument("--fusion-only", action="store_true",
                     help="keep the existing network in --out; refit only the fusion, thresholds and test metrics")
     a = ap.parse_args()
@@ -286,8 +291,7 @@ def fit_and_write(a, tr, va, te, onnx_path, train_info):
                              "(hard impostors: the 3 best-scoring of 40 random other fingers per query); "
                              "pairs without a usable overlap are not assessed (score 0)"),
         test_metrics=metrics,
-        caveat="Trained and tested on synthetic fingerprints only. Re-train / re-validate on real prints "
-               "(training/build_dataset.py --folder) before operational use.")
+        caveat=a.caveat, private=bool(a.private))
     with open(os.path.join(a.out, "verifier.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, indent=2)
     print(json.dumps(dict(thresholds=meta["thresholds"], test_metrics=metrics), indent=2))

@@ -10,3 +10,4 @@ fingerprint-matching-system/
 training/work/
 # trained on personal data - keep local
 fp_person_age/models/
+.train-venv/

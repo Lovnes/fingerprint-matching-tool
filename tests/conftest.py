@@ -4,6 +4,9 @@ import sys
 
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):   # as in the app (fpmatch/__init__.py)
     os.environ.setdefault(_v, "1")
+# tests use the bundled ML model, never a private model installed on the machine running them
+os.environ["FPMATCH_MODEL_DIR"] = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                               "fpmatch", "models")
 
 import pytest  # noqa: E402
 

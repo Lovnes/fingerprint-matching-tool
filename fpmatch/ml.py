@@ -26,7 +26,23 @@ import threading
 import cv2
 import numpy as np
 
-MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
+MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")      # bundled model
+
+
+def user_model_dir() -> str:
+    """Private model trained on this lab's own prints (never bundled or pushed): <user data folder>/models."""
+    from .database import user_data_dir
+    return os.path.join(user_data_dir(), "models")
+
+
+def active_model_dir() -> str:
+    """$FPMATCH_MODEL_DIR if set; else the private model if one is installed; else the bundled model."""
+    if os.environ.get("FPMATCH_MODEL_DIR"):
+        return os.environ["FPMATCH_MODEL_DIR"]
+    u = user_model_dir()
+    if all(os.path.exists(os.path.join(u, f)) for f in ("verifier.onnx", "verifier.json")):
+        return u
+    return MODEL_DIR
 CROP = 192          # window around the overlap, px at 500 ppi
 NET = 96            # network input size (CROP downsampled by 2)
 MIN_OVERLAP = 1500  # px; smaller overlaps carry too little ridge detail
@@ -84,7 +100,9 @@ FEATURE_NAMES = ["minutiae_score", "supported", "cnn_logit", "overlap"]
 class Verifier:
     """Loads the ONNX network + fusion parameters. `available` is False if the files are missing."""
 
-    def __init__(self, model_dir: str = MODEL_DIR):
+    def __init__(self, model_dir: str | None = None):
+        model_dir = model_dir or active_model_dir()
+        self.model_dir = model_dir
         self.available = False
         self.error = ""
         self._lock = threading.Lock()   # cv2.dnn.Net is not thread-safe

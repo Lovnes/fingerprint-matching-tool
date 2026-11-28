@@ -146,8 +146,14 @@ class MainWindow(QMainWindow):
 
         self.refresh_status()
         v = S.verifier()
-        self.ml_label.setText(f"🧠 ML verifier {v.meta['version']} active" if v.available
-                              else f"⚠️ ML model not loaded - minutiae only ({v.error})")
+        if not v.available:
+            self.ml_label.setText(f"⚠️ ML model not loaded - minutiae only ({v.error})")
+        elif v.meta.get("private"):
+            self.ml_label.setText(f"🧠 ML verifier {v.meta['version']} active - <b>private model trained on your "
+                                  f"cards</b> ({str(v.meta.get('created_utc', ''))[:10]})")
+            self.ml_label.setToolTip(v.meta.get("caveat", ""))
+        else:
+            self.ml_label.setText(f"🧠 ML verifier {v.meta['version']} active")
         self.nav.setCurrentRow(0)
 
     # ------------------------------------------------------------------ context for pages
