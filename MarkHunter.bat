@@ -1,8 +1,8 @@
 @echo off
-rem FP-Match - double-click to start on Windows.
+rem MarkHunter - double-click to start on Windows.
 rem The first run installs the Python packages into .venv (a few minutes, needs internet).
 setlocal
-title FP-Match
+title MarkHunter
 cd /d "%~dp0"
 
 if exist ".venv\Scripts\python.exe" goto deps
@@ -12,7 +12,7 @@ py -3 -c "import sys; sys.exit(sys.version_info < (3, 9))" >nul 2>&1 && set "PY=
 if not defined PY python -c "import sys; sys.exit(sys.version_info < (3, 9))" >nul 2>&1 && set "PY=python"
 if not defined PY goto nopython
 
-echo First run: setting up FP-Match. This takes a few minutes...
+echo First run: setting up MarkHunter. This takes a few minutes...
 if exist .venv rmdir /s /q .venv
 %PY% -m venv .venv
 if errorlevel 1 goto fail
@@ -35,7 +35,7 @@ exit /b 0
 echo.
 echo Python 3.9 or newer is needed.
 echo Install it from https://www.python.org/downloads/ and tick "Add python.exe to PATH",
-echo then double-click FP-Match.bat again.
+echo then double-click MarkHunter.bat again.
 echo.
 pause
 exit /b 1

@@ -141,7 +141,7 @@ class DatabasePage(Page):
         self.table.itemSelectionChanged.connect(self.pick)
         self.lay.addWidget(self.table)
         exp = QPushButton("Export list (CSV)…")
-        exp.clicked.connect(lambda: save_csv_dialog(self, self.db.list(), "fpmatch_database.csv"))
+        exp.clicked.connect(lambda: save_csv_dialog(self, self.db.list(), "markhunter_database.csv"))
         self.delete_btn = QPushButton("🗑 Delete selected print…")
         self.delete_btn.clicked.connect(self.delete)
         self.delete_btn.setEnabled(False)
@@ -201,7 +201,7 @@ class AuditPage(Page):
         self.lay.addWidget(self.table, 1)
         r, e = QPushButton("Refresh"), QPushButton("Export audit log (CSV)…")
         r.clicked.connect(self.on_show)
-        e.clicked.connect(lambda: save_csv_dialog(self, self.db.audit_rows(100000), "fpmatch_audit.csv"))
+        e.clicked.connect(lambda: save_csv_dialog(self, self.db.audit_rows(100000), "markhunter_audit.csv"))
         self.lay.addLayout(hbox(r, e, None))
 
     def on_show(self):
@@ -222,7 +222,7 @@ Every MATCH must be verified by a qualified examiner (ACE-V) before it is used a
 answers, scan prints flat at 500-1000 ppi instead of photographing them.
 
 ### ML match score (0-100) - decides the indication
-FP-Match first aligns the two prints with its minutiae matcher. A **neural network** then compares the ridge images
+MarkHunter first aligns the two prints with its minutiae matcher. A **neural network** then compares the ridge images
 inside the overlapping area, and a learned **fusion** combines that with the minutiae evidence into the ML match score.
 
 | Indication | Rule | Meaning |

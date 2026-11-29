@@ -18,7 +18,7 @@ def build_report(case: dict, summary, results: dict, hashes: dict, settings: dic
             "Longest (mm)", "Mean width (mm)", "Widest (mm)"]
     parts = [f"<!doctype html><html><head><meta charset='utf-8'><title>White-line report {e(case.get('case_no'))}"
              f"</title><style>{CSS}</style></head><body>",
-             f"<h1>Fingerprint White-Line (FWL) Report</h1><div class='small'>Generated {now()} UTC by FP-Match "
+             f"<h1>Fingerprint White-Line (FWL) Report</h1><div class='small'>Generated {now()} UTC by MarkHunter "
              f"v{__version__} (Python {platform.python_version()})</div>",
              "<h2>Case details</h2>",
              _kv([("Case / FIR no.", e(case.get("case_no"))), ("Exhibit / lift no.", e(case.get("exhibit"))),

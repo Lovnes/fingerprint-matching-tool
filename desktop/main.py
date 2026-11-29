@@ -1,4 +1,4 @@
-"""FP-Match desktop application (PySide6).
+"""MarkHunter desktop application (PySide6).
 
     python -m desktop              # from the project folder
     python fpmatch_app.py          # same; also the entry point of the packaged .app / .exe
@@ -27,7 +27,7 @@ from .pages.records import AuditPage, DatabasePage, EnrollPage, HelpPage
 from .pages.search import SearchPage
 from .pages.whitelines import WhiteLinesPage
 
-APP_NAME = "FP-Match"
+APP_NAME = "MarkHunter"
 SECTIONS = [("Sample vs Suspect", "🔍", ComparePage), ("1:N Search", "🗂", SearchPage),
             ("White Lines (FWL)", "〰", WhiteLinesPage), ("Latent Age", "⏱", LatentAgePage),
             ("Person Age", "👤", PersonAgePage), ("Enroll references", "➕", EnrollPage),
@@ -57,6 +57,10 @@ class MainWindow(QMainWindow):
     def __init__(self, db_path: str | None = None):
         super().__init__()
         self.settings = QSettings(APP_NAME, APP_NAME)
+        if not self.settings.allKeys():                       # first start after the rename: keep the old settings
+            old = QSettings("FP-Match", "FP-Match")
+            for k in old.allKeys():
+                self.settings.setValue(k, old.value(k))
         self.setWindowTitle(f"{APP_NAME} {__version__} - fingerprint screening")
         self.resize(1360, 900)
         self.db = PrintDB(db_path or self.settings.value("db_path", "") or default_db_path())
@@ -208,7 +212,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------ menu actions
     def open_db(self):
         path, _ = QFileDialog.getSaveFileName(self, "Open or create database", self.db.path,
-                                              "FP-Match database (*.db);;All files (*)",
+                                              "MarkHunter database (*.db);;All files (*)",
                                               options=QFileDialog.DontConfirmOverwrite)
         if not path:
             return
@@ -233,7 +237,7 @@ class MainWindow(QMainWindow):
 def redirect_output_to_log():
     """A windowed app has no console, so keep a log for troubleshooting."""
     os.makedirs(user_data_dir(), exist_ok=True)
-    log = open(os.path.join(user_data_dir(), "fpmatch.log"), "a", buffering=1, encoding="utf-8")
+    log = open(os.path.join(user_data_dir(), "markhunter.log"), "a", buffering=1, encoding="utf-8")
     sys.stdout = sys.stderr = log
     print(f"\n===== {APP_NAME} {__version__} started {time.ctime()} =====")
 

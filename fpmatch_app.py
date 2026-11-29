@@ -1,4 +1,4 @@
-"""Start the FP-Match desktop application. Entry point of the packaged .app / .exe.
+"""Start the MarkHunter desktop application. Entry point of the packaged .app / .exe.
 
     python fpmatch_app.py
     python fpmatch_app.py --self-test

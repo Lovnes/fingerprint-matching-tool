@@ -1,4 +1,4 @@
-# PyInstaller spec for the FP-Match desktop application (PySide6).
+# PyInstaller spec for the MarkHunter desktop application (PySide6).
 # Build with packaging/build_mac.sh (macOS -> .app + .dmg) or packaging\build_windows.bat (Windows -> .exe + installer).
 # PyInstaller cannot cross-compile: build the Mac app on a Mac and the Windows app on Windows
 # (or let .github/workflows/build.yml build both).
@@ -55,25 +55,25 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="FP-Match",
+    name="MarkHunter",
     console=False,            # a normal windowed application, no console window
     icon=EXE_ICON,
     upx=False,
     version=None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="FP-Match", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="MarkHunter", upx=False)
 
 if sys.platform == "darwin":
     app = BUNDLE(
         coll,
-        name="FP-Match.app",
+        name="MarkHunter.app",
         icon=ICON,
-        bundle_identifier="local.fpmatch.app",
+        bundle_identifier="local.markhunter.app",
         version=VERSION,
         info_plist={
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
-            "CFBundleDisplayName": "FP-Match",
+            "CFBundleDisplayName": "MarkHunter",
             "NSHighResolutionCapable": True,
             "NSRequiresAquaSystemAppearance": True,     # the app is designed in light colours
             "LSMinimumSystemVersion": "11.0",

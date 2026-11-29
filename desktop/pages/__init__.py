@@ -1,1 +1,1 @@
-"""Sections of the FP-Match main window."""
+"""Sections of the MarkHunter main window."""

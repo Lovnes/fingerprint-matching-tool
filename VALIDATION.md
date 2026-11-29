@@ -1,3 +1,5 @@
+> MarkHunter was called FP-Match until version 2.1; results below that mention FP-Match apply unchanged.
+
 # Validation summary - FP-Match v1.2 (ML verifier 1.0)
 
 Test date: 19 Nov 2026. All numbers are on **synthetic** fingerprints (`fpmatch/synth.py`). Real casework prints

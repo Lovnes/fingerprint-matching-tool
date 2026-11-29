@@ -1,6 +1,6 @@
 """Latent Age database: reference ageing series, their features, estimates and trained models.
 
-Lives in the same SQLite file as the FP-Match reference prints (tables age_*), and writes to the
+Lives in the same SQLite file as the MarkHunter reference prints (tables age_*), and writes to the
 same audit log. Original photo bytes are stored with their SHA-256, so the training data can be
 re-processed and audited later.
 
@@ -265,7 +265,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["import", "summary"])
     ap.add_argument("folder", nargs="?")
-    ap.add_argument("--db", help="FP-Match database file (default: the app's database)")
+    ap.add_argument("--db", help="MarkHunter database file (default: the app's database)")
     a = ap.parse_args()
     store = AgeDB.open(a.db)
     print(f"database: {store.db.path}")

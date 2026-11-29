@@ -22,8 +22,8 @@ jobs:
       PYTHONFAULTHANDLER: "1"        # print a traceback if the process crashes
       FPMATCH_TRACE: fpmatch-trace.txt   # step-by-step log; run_tests.py shows its end if the process dies
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Qt system libraries (Linux)

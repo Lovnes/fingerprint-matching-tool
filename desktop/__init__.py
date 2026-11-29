@@ -1,1 +1,1 @@
-"""FP-Match desktop application (PySide6)."""
+"""MarkHunter desktop application (PySide6)."""

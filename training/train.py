@@ -277,7 +277,7 @@ def fit_and_write(a, tr, va, te, onnx_path, train_info):
 
     blob = open(onnx_path, "rb").read()
     meta = dict(
-        name="FP-Match pair verifier", version=MODEL_VERSION, app_version=APP_VERSION,
+        name="MarkHunter pair verifier", version=MODEL_VERSION, app_version=APP_VERSION,
         created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         onnx_sha256=hashlib.sha256(blob).hexdigest(),
         architecture="CNN, 7 conv layers (32-64-128 ch) + 2 FC, 443k parameters, input 3x96x96 "

@@ -104,7 +104,7 @@ def ml_explainer(ml) -> str:
 
 def settings_dict(opts: dict) -> dict:
     d = {"Latent mode": opts["latent"], "Inverted": opts["invert"], "Input resolution (ppi)": opts["ppi"],
-         "Crop (x0,y0,x1,y1 %)": opts["crop"], "Pairing tolerance": "12 px, 20°", "Software": f"FP-Match v{__version__}"}
+         "Crop (x0,y0,x1,y1 %)": opts["crop"], "Pairing tolerance": "12 px, 20°", "Software": f"MarkHunter v{__version__}"}
     v = verifier()
     if v.available:
         d["ML model"] = f"{v.label}, ONNX SHA-256 {v.sha256}"

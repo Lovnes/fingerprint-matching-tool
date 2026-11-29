@@ -116,7 +116,7 @@ class Verifier:
             self.sha256 = hashlib.sha256(blob).hexdigest()
             self.net = cv2.dnn.readNetFromONNX(onnx_path)
             f = self.meta["fusion"]
-            assert f["features"] == FEATURE_NAMES, "fusion features do not match this version of FP-Match"
+            assert f["features"] == FEATURE_NAMES, "fusion features do not match this version of MarkHunter"
             self.mean = np.array(f["mean"], np.float32)
             self.std = np.array(f["std"], np.float32)
             self.coef = np.array(f["coef"], np.float32)

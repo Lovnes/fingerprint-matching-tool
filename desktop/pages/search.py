@@ -186,4 +186,4 @@ class SearchPage(Page):
                                                 ref["template"], h["result"]))
 
     def save_report(self):
-        save_text_dialog(self, self._html, f"FPMatch_{self.case()['case_no'] or 'case'}_search.html")
+        save_text_dialog(self, self._html, f"MarkHunter_{self.case()['case_no'] or 'case'}_search.html")

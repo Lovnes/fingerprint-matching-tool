@@ -1,10 +1,10 @@
-"""FP-Match: fingerprint enhancement, minutiae extraction and matching for investigations."""
+"""MarkHunter: fingerprint enhancement, minutiae extraction and matching for investigations."""
 import os as _os
 import sys as _sys
 
-__version__ = "2.0.4"
+__version__ = "2.1.0"
 
-# FP-Match runs its own threads (1:N search, background work in the desktop app). numpy's OpenBLAS would add
+# MarkHunter runs its own threads (1:N search, background work in the desktop app). numpy's OpenBLAS would add
 # its own threads to every call on top of that; on Windows that many native threads fighting over OpenBLAS's
 # buffers aborted the process (0xC0000409). The matrices here are tiny, so one BLAS thread per call is also faster.
 # (Only takes effect if numpy is not loaded yet - fpmatch_app.py and the tests import this first.)

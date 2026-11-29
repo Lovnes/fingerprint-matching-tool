@@ -441,7 +441,7 @@ def _poll():
             elif task.on_error:
                 task.on_error(f"{type(err).__name__}: {err}")
             else:
-                QMessageBox.warning(task.owner, "FP-Match", f"{type(err).__name__}: {err}")
+                QMessageBox.warning(task.owner, "MarkHunter", f"{type(err).__name__}: {err}")
         except Exception:                        # a bug in a callback must not stop the other tasks
             traceback.print_exc()
     if not ACTIVE_TASKS and _TIMER is not None:

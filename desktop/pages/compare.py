@@ -169,7 +169,7 @@ class ComparePage(Page):
         settings = {f"Sample - {k}": v for k, v in S.settings_dict(oq).items() if k not in ("Software", "ML model")}
         settings.update({f"Suspect - {k}": v for k, v in S.settings_dict(orr).items()
                          if k not in ("Software", "Pairing tolerance", "ML model")})
-        settings["Software"] = f"FP-Match v{__version__}"
+        settings["Software"] = f"MarkHunter v{__version__}"
         v = S.verifier()
         if v.available:
             settings["ML model"] = f"{v.label}, ONNX SHA-256 {v.sha256}"
@@ -183,7 +183,7 @@ class ComparePage(Page):
                                   query_title="Sample fingerprint", ref_title="Suspect fingerprint")
 
     def save_report(self):
-        save_text_dialog(self, self._html, f"FPMatch_{self.case()['case_no'] or 'case'}_sample_vs_suspect.html")
+        save_text_dialog(self, self._html, f"MarkHunter_{self.case()['case_no'] or 'case'}_sample_vs_suspect.html")
 
 
 _ = (QGridLayout,)

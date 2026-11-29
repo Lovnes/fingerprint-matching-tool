@@ -1,6 +1,8 @@
-# FP-Match: fingerprint screening tool
+# MarkHunter: fingerprint screening tool
 
-FP-Match is a local tool for comparing fingerprints and searching a reference database. It helps investigators
+*(Called FP-Match before version 2.1. Existing databases and settings carry over automatically.)*
+
+MarkHunter is a local tool for comparing fingerprints and searching a reference database. It helps investigators
 **shortlist candidates faster**. A qualified examiner must still verify every candidate (ACE-V).
 
 Everything runs offline on your own machine. No print leaves the computer.
@@ -24,28 +26,28 @@ Everything runs offline on your own machine. No print leaves the computer.
 
 ## Install and run
 
-FP-Match is a **desktop application** (PySide6 / Qt) for **macOS** (Apple silicon and Intel) and **Windows 10/11**.
+MarkHunter is a **desktop application** (PySide6 / Qt) for **macOS** (Apple silicon and Intel) and **Windows 10/11**.
 It runs entirely on this computer: no browser, no server, no telemetry.
 
 ### Option A: install the ready-made app (no Python needed)
 
 | | Download | Install |
 |---|---|---|
-| **Windows** | `FP-Match-<version>-Windows-Setup.exe` | Run it and follow the steps (no administrator rights needed). Start FP-Match from the Start menu or desktop shortcut. Uninstall from *Settings → Apps*. |
-| **Windows, no install** | `FP-Match-<version>-Windows-portable.zip` | *Extract all*, then double-click **FP-Match.exe** inside the folder |
-| **macOS** | `FP-Match-<version>-macOS-arm64.dmg` (Apple silicon) or `-macOS-x86_64.dmg` (Intel) | Open the .dmg and drag **FP-Match** onto **Applications**, then start it from Applications / Launchpad |
+| **Windows** | `MarkHunter-<version>-Windows-Setup.exe` | Run it and follow the steps (no administrator rights needed). Start MarkHunter from the Start menu or desktop shortcut. Uninstall from *Settings → Apps*. |
+| **Windows, no install** | `MarkHunter-<version>-Windows-portable.zip` | *Extract all*, then double-click **MarkHunter.exe** inside the folder |
+| **macOS** | `MarkHunter-<version>-macOS-arm64.dmg` (Apple silicon) or `-macOS-x86_64.dmg` (Intel) | Open the .dmg and drag **MarkHunter** onto **Applications**, then start it from Applications / Launchpad |
 
-**First launch warnings.** The app is not code-signed. On **macOS**, right-click FP-Match in Applications, choose
+**First launch warnings.** The app is not code-signed. On **macOS**, right-click MarkHunter in Applications, choose
 **Open**, then **Open** again (or *System Settings → Privacy & Security → Open Anyway*). If macOS says the app is
-"damaged", run `xattr -dr com.apple.quarantine /Applications/FP-Match.app`. On **Windows**, at "Windows protected your
+"damaged", run `xattr -dr com.apple.quarantine /Applications/MarkHunter.app`. On **Windows**, at "Windows protected your
 PC", click **More info**, then **Run anyway**.
 
 ### Option B: run from this folder (needs Python 3.9+)
 
 | | Start |
 |---|---|
-| **macOS** | Double-click **`FP-Match.command`** (or run `./run.sh`). If macOS blocks it, right-click it and choose **Open**. |
-| **Windows** | Install Python from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH**. Then double-click **`FP-Match.bat`**. |
+| **macOS** | Double-click **`MarkHunter.command`** (or run `./run.sh`). If macOS blocks it, right-click it and choose **Open**. |
+| **Windows** | Install Python from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH**. Then double-click **`MarkHunter.bat`**. |
 
 The first start creates `.venv` and installs the packages (a few minutes, needs internet). Later starts are fast,
 and packages are reinstalled automatically if `requirements.txt` changes.
@@ -63,21 +65,21 @@ python fpmatch_app.py              # or: python -m desktop
 
 | OS | Default location |
 |---|---|
-| macOS | `~/Library/Application Support/FP-Match/fingerprints.db` |
-| Windows | `%LOCALAPPDATA%\FP-Match\fingerprints.db` |
+| macOS | `~/Library/Application Support/MarkHunter/fingerprints.db` |
+| Windows | `%LOCALAPPDATA%\MarkHunter\fingerprints.db` |
 
-Use **File → Open or create database…** to use another file (the app remembers it), or set the environment variable
+Computers that ran FP-Match before the rename keep using their `FP-Match` folder in the same place, so the existing database, audit log and any private model stay in use. Use **File → Open or create database…** to use another file (the app remembers it), or set the environment variable
 `FPMATCH_DB`. The path is shown at the bottom of the window. Older installs that already have `data/fingerprints.db`
 in this folder keep using it. Back up this file: it holds all enrolled references and the audit log. The packaged
-app writes its log (`fpmatch.log`) to the same folder. Installing, updating or uninstalling the app never touches it.
+app writes its log (`markhunter.log`) to the same folder. Installing, updating or uninstalling the app never touches it.
 
 ### Building the apps
 
 PyInstaller cannot cross-compile, so build each app on its own OS:
 
 ```bash
-./packaging/build_mac.sh            # macOS   -> dist/FP-Match.app, dist/FP-Match-<version>-macOS-<arch>.dmg
-packaging\build_windows.bat         # Windows -> dist\FP-Match\FP-Match.exe, ...-Windows-Setup.exe, ...-portable.zip
+./packaging/build_mac.sh            # macOS   -> dist/MarkHunter.app, dist/MarkHunter-<version>-macOS-<arch>.dmg
+packaging\build_windows.bat         # Windows -> dist\MarkHunter\MarkHunter.exe, ...-Windows-Setup.exe, ...-portable.zip
 ```
 
 The Windows installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`choco install innosetup`); without
@@ -149,7 +151,7 @@ Code layout:
 | `evaluate.py` | EER / FMR / rank-N on any labelled folder |
 | `desktop/` | The desktop application (PySide6): `main.py` (window, navigation, case panel, `--self-test`), `pages/` (one file per section group), `widgets.py` (image viewer, tables, background tasks), `services.py` |
 | `fpmatch_app.py` | Starts the desktop app (entry point of the packaged app) |
-| `FP-Match.command` / `FP-Match.bat` | Double-click launchers for macOS / Windows (run from source) |
+| `MarkHunter.command` / `MarkHunter.bat` | Double-click launchers for macOS / Windows (run from source) |
 | `packaging/` | PyInstaller spec, build scripts (`.dmg` on macOS; `.exe` installer via Inno Setup on Windows), icon |
 
 ## Reading the result
@@ -181,9 +183,29 @@ python evaluate.py /data/test                     # minutiae-only vs ML, side by
 Synthetic data instead: `--synthetic 800 --seed-base 200000` (train), `--synthetic 200 --seed-base 300000` (val),
 `--synthetic 200 --seed-base 400000` (test). Then rebuild the apps so they ship the new model.
 
-## Measured accuracy (synthetic prints)
+**Training on your own ten-print cards** (output of `cards/import_cards.py`). The cards are personal data, so the
+model stays on this computer: it is written to `training/work/` (git-ignored) and switched on per computer, never
+shipped in the repository or the installers.
 
-Held-out test set of 200 synthetic fingers the model never saw (full numbers in `VALIDATION.md`):
+```bash
+python3 -m venv .train-venv && .train-venv/bin/pip install -r training/requirements-train.txt
+python training/prepare_cards.py data/real_cards/prints training/work/cards            # split by PERSON, re-captured copies
+python training/build_dataset.py --folder training/work/cards/train --out training/work/real_train.npz   # same for val, test
+python training/merge_datasets.py training/work/train.npz training/work/syn_train.npz training/work/real_train.npz
+python training/train.py --train training/work/train.npz --val training/work/val.npz \
+                         --test training/work/real_test.npz --out training/work/model --private
+python training/compare_models.py training/work/real_test.npz fpmatch/models training/work/model   # old vs new
+python training/install_private_model.py training/work/model      # use it in the app (--remove to go back)
+```
+
+On the 28 cards available so far this did **not** improve matching (fewer MATCH answers on people the model had
+not seen - see `VALIDATION.md`), so the app keeps the bundled model unless you switch. It needs many more people
+printed on two or more cards.
+
+## Measured accuracy
+
+Held-out test set of 200 synthetic fingers the model never saw (full numbers, including real ink cards, in
+`VALIDATION.md`):
 
 | | Minutiae only | With ML verifier |
 |---|---|---|
@@ -204,9 +226,9 @@ Files named like `S003_L1.png` are treated as latent queries for a rank-1/5/10 t
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest tests -q                                       # 49 tests, ~1 min, synthetic data only
+python -m pytest tests -q                                       # 51 tests, ~1 min, synthetic data only
 python evaluate.py samples/synthetic                            # accuracy, minutiae-only vs ML
-dist/FP-Match.app/Contents/MacOS/FP-Match --self-test           # packaged app: every section + sample analyses
+dist/MarkHunter.app/Contents/MacOS/MarkHunter --self-test       # packaged app: every section + sample analyses
 ```
 
 On GitHub, `.github/workflows/test.yml` runs the tests on Windows, macOS and Linux for every push; the build workflow
@@ -217,8 +239,12 @@ runs them first, and every packaged app runs its own `--self-test` before it is 
 * **On real phone-photographed ten-print cards the ML verifier alone was unreliable** (1 in 6 different-person pairs
   rated strong), so the app only lets it upgrade pairs the minutiae already flag. Matching sensitivity on such photos
   is low - scan cards at 500-1000 ppi for real work. See `VALIDATION.md`.
-* **The ML model was trained and tested on synthetic prints only.** Real prints differ (sensors, skin, surfaces,
-  development techniques). Re-train it on real data (see *Re-training the ML model*) before operational use.
+* **The bundled ML model was trained and tested on synthetic prints only.** A version trained on the 28 real cards
+  was tested on people it had not seen and gave fewer MATCH answers, so it is not the default (see *Re-training*).
+  Real accuracy will come from many more people printed on two or more cards, ideally scanned flat.
+* **White lines vs an examiner:** on 14 real prints marked by an examiner, the white-line count was within 1 of the
+  examiner's on 36 %. The tool also counts the joint crease at the bottom of the box and white gaps in blotchy ink,
+  which examiners do not mark. Check the numbered lines on the image and ignore those.
 * Prints that cannot be aligned (very poor latents, roughly fewer than 5 minutiae) get no ML judgement.
 * The bands were calibrated on synthetic prints. Re-calibrate them on real prints from your lab.
 * Minutiae cannot be edited by hand yet. An examiner-marked latent would give much better results on hard cases.

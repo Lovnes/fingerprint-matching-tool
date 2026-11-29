@@ -42,7 +42,7 @@ def build(case: dict, mode: str, query: dict, settings: dict, results: list[dict
     has_ml = any(r.get("ml") is not None for r in results)
     parts = [f"<!doctype html><html><head><meta charset='utf-8'><title>Fingerprint report {e(case.get('case_no'))}</title>"
              f"<style>{CSS}</style></head><body>",
-             f"<h1>Fingerprint Comparison Report</h1><div class='small'>Generated {now()} UTC by FP-Match v{__version__} "
+             f"<h1>Fingerprint Comparison Report</h1><div class='small'>Generated {now()} UTC by MarkHunter v{__version__} "
              f"(Python {platform.python_version()})</div>",
              "<h2>Case details</h2>",
              _kv([("Case / FIR no.", e(case.get("case_no"))), ("Exhibit / lift no.", e(case.get("exhibit"))),

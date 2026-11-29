@@ -148,7 +148,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group()
     src.add_argument("--features", default=os.path.join(ROOT, "data", "features.csv"), help="features CSV (default)")
-    src.add_argument("--db", help="train from the Latent Age tables of this FP-Match database instead")
+    src.add_argument("--db", help="train from the Latent Age tables of this MarkHunter database instead")
     ap.add_argument("--out", default=MODEL_PATH, help="model file (with --db the model is also stored in the database)")
     a = ap.parse_args()
     cfg = load_config()

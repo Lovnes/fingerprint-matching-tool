@@ -1,10 +1,10 @@
-"""Switch the FP-Match app on THIS computer to a model you trained, or back to the bundled one.
+"""Switch the MarkHunter app on THIS computer to a model you trained, or back to the bundled one.
 
     python training/install_private_model.py training/work/model_final     # use your trained model
     python training/install_private_model.py --remove                      # back to the bundled model
 
-The model is copied to the per-user data folder (macOS: ~/Library/Application Support/FP-Match/models,
-Windows: %LOCALAPPDATA%\\FP-Match\\models). It is never put into the repository or the installers, because a
+The model is copied to the per-user data folder (macOS: ~/Library/Application Support/MarkHunter/models,
+Windows: %LOCALAPPDATA%\\MarkHunter\\models). It is never put into the repository or the installers, because a
 model trained on real cards is derived from personal fingerprint data. The app shows which model is active
 in its side panel.
 """
@@ -32,7 +32,7 @@ def main():
     os.makedirs(dest, exist_ok=True)
     for f in ("verifier.onnx", "verifier.json"):
         shutil.copy2(os.path.join(src, f), os.path.join(dest, f))
-    print(f"Installed {src} -> {dest}\nRestart FP-Match; the side panel shows the active model.")
+    print(f"Installed {src} -> {dest}\nRestart MarkHunter; the side panel shows the active model.")
 
 
 if __name__ == "__main__":

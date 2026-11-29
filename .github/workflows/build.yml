@@ -1,7 +1,7 @@
-# Builds the FP-Match desktop apps. Run it from the Actions tab, or push a tag like v2.0.0.
-#   Windows:          FP-Match-<version>-Windows-Setup.exe (installer) + FP-Match-<version>-Windows-portable.zip
-#   macOS (M1-M4):    FP-Match-<version>-macOS-arm64.dmg
-#   macOS (Intel):    FP-Match-<version>-macOS-x86_64.dmg
+# Builds the MarkHunter desktop apps. Run it from the Actions tab, or push a tag like v2.0.0.
+#   Windows:          MarkHunter-<version>-Windows-Setup.exe (installer) + MarkHunter-<version>-Windows-portable.zip
+#   macOS (M1-M4):    MarkHunter-<version>-macOS-arm64.dmg
+#   macOS (Intel):    MarkHunter-<version>-macOS-x86_64.dmg
 # Download them from the run's "Artifacts" section (tags also attach them to a GitHub release).
 # The test suite runs first on all three systems, and every packaged app runs its own --self-test (opens every
 # section, matches sample prints, analyses white lines) inside the build script - a broken app is never released.
@@ -27,16 +27,16 @@ jobs:
         include:
           - os: windows-latest
             files: |
-              dist/FP-Match-*-Windows-Setup.exe
-              dist/FP-Match-*-Windows-portable.zip
+              dist/MarkHunter-*-Windows-Setup.exe
+              dist/MarkHunter-*-Windows-portable.zip
           - os: macos-latest        # Apple silicon (arm64)
-            files: dist/FP-Match-*-macOS-arm64.dmg
+            files: dist/MarkHunter-*-macOS-arm64.dmg
           - os: macos-15-intel      # Intel Macs (x86_64)
-            files: dist/FP-Match-*-macOS-x86_64.dmg
+            files: dist/MarkHunter-*-macOS-x86_64.dmg
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install Inno Setup (Windows installer)
@@ -55,7 +55,7 @@ jobs:
         run: python packaging/ci_annotate.py build-output.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FP-Match-${{ matrix.os }}
+          name: MarkHunter-${{ matrix.os }}
           path: ${{ matrix.files }}
           if-no-files-found: error
       - if: startsWith(github.ref, 'refs/tags/')

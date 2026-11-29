@@ -48,15 +48,18 @@ FINGERS = ["Unknown", "R thumb", "R index", "R middle", "R ring", "R little",
            "L thumb", "L index", "L middle", "L ring", "L little"]
 
 
-APP_NAME = "FP-Match"
+APP_NAME = "MarkHunter"
+LEGACY_APP_NAME = "FP-Match"          # the app's name before v2.1; its data folder is kept in use
 
 
 def user_data_dir() -> str:
     """Per-user folder for the database (writable even when the app is installed read-only).
 
-    macOS:   ~/Library/Application Support/FP-Match
-    Windows: %LOCALAPPDATA%\\FP-Match
-    Linux:   $XDG_DATA_HOME/FP-Match or ~/.local/share/FP-Match
+    macOS:   ~/Library/Application Support/MarkHunter
+    Windows: %LOCALAPPDATA%\\MarkHunter
+    Linux:   $XDG_DATA_HOME/MarkHunter or ~/.local/share/MarkHunter
+    Installs from before the rename keep their FP-Match folder (database, audit log, private model), so nothing
+    is lost or duplicated.
     """
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or os.path.expanduser("~")
@@ -64,7 +67,10 @@ def user_data_dir() -> str:
         base = os.path.expanduser("~/Library/Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, APP_NAME)
+    new, old = os.path.join(base, APP_NAME), os.path.join(base, LEGACY_APP_NAME)
+    if not os.path.isdir(new) and os.path.isdir(old):
+        return old
+    return new
 
 
 def default_db_path() -> str:

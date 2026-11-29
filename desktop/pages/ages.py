@@ -550,7 +550,7 @@ class LatentAgePage(Page):
 
         def work(prog):
             lines = []
-            m = train_model(df, cfg, source=f"FP-Match database ({c['series']} series)", log=lines.append)
+            m = train_model(df, cfg, source=f"MarkHunter database ({c['series']} series)", log=lines.append)
             mid = store.save_model(m, activate=activate, user=user)
             return m, mid, lines
 
@@ -575,7 +575,7 @@ class LatentAgePage(Page):
         self.log_table.setMinimumHeight(400)
         v.addWidget(self.log_table, 1)
         e = QPushButton("Export estimates (CSV)…")
-        e.clicked.connect(lambda: save_csv_dialog(self, self.store.estimates(), "fpmatch_latent_age_estimates.csv"))
+        e.clicked.connect(lambda: save_csv_dialog(self, self.store.estimates(), "markhunter_latent_age_estimates.csv"))
         v.addLayout(hbox(e, None))
 
     def _show_log(self):
